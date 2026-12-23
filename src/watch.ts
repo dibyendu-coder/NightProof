@@ -4,6 +4,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { loadConfig } from './config.js';
 import { issueScanner, nodeVerifier, plan } from './discover.js';
+import { resolveGitExecutable } from './git.js';
 import { coordinate, type Checkpoint } from './omega.js';
 import { stateDirectory } from './run.js';
 import type { CheckResult, Config } from './types.js';
@@ -57,8 +58,10 @@ function lease(dir: string, recoverPid?: number) {
 
 function repositoryHealth(root: string) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(systemroot|windir|path|pathext|temp|tmp)$/i.test(key)));
+  const executable = resolveGitExecutable();
   function git(args: string[]) {
-    const result = spawnSync('git', ['--no-optional-locks', '-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false', ...args], {
+    if (!executable) return null;
+    const result = spawnSync(executable, ['--no-optional-locks', '-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false', ...args], {
       cwd: root, env, encoding: 'utf8', timeout: 5000, maxBuffer: 256 * 1024, windowsHide: true,
     });
     return !result.error && result.status === 0 ? result.stdout : null;

@@ -12,7 +12,7 @@ const candidate = join(worker, 'add.cjs');
 const original = resolve('test/fixtures/arithmetic');
 const oldCandidate = resolve('.nightproof/run-phase1-live/candidate-0/add.cjs');
 const ruleTarget = `.nightproof/${id}/candidate-0/add.cjs`;
-const names = ['add.cjs', 'regression.cjs', 'verify.cjs'];
+const names = ['add.cjs', 'regression.cjs', 'verify.cjs'].sort((a, b) => a.localeCompare(b));
 const statePath = join(run, 'state.json');
 const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   /^(path|pathext|systemroot|windir|appdata|localappdata|userprofile|home|temp|tmp|programfiles|programdata)$/i.test(key)));
@@ -27,7 +27,7 @@ function requireThat(condition, message) {
 function verifyBaseline(state, stateHash) {
   requireThat(!readdirSync(run).some(name => name === 'active.lock' || name.startsWith('worker-')) &&
     hash(readFileSync(statePath)) === stateHash, 'Run is locked, has worker artifacts, or changed.');
-  requireThat(JSON.stringify(readdirSync(worker).sort()) === JSON.stringify(names), 'Unexpected candidate inventory.');
+  requireThat(JSON.stringify(readdirSync(worker).sort((a, b) => a.localeCompare(b))) === JSON.stringify(names), 'Unexpected candidate inventory.');
   for (const dir of [worker, original]) {
     for (const name of names) {
       const path = join(dir, name);

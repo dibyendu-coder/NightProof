@@ -5,6 +5,7 @@ import { linkSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, wri
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { loadConfig, relativeFile } from '../dist/config.js';
+import { resolveGitExecutable } from '../dist/git.js';
 import { tirionWorker } from '../dist/worker.js';
 import { checkedFile, equal, replaceAtomicFile } from '../dist/workspace.js';
 
@@ -71,8 +72,12 @@ test('config rejects invalid check and repair scope rather than silently accepti
 
 test('workspace rejects traversal, credentials and hard-linked inputs', t => {
   const dir = scratch(t);
-  assert.equal(relativeFile('lib/add.cjs'), 'lib/add.cjs');
-  for (const unsafe of ['../add.cjs', 'lib\\add.cjs', 'credentials/config.json', 'CON.txt', 'private.pem', 'alias.']) {
+  for (const valid of ['lib/add.cjs', 'docs/credentials-guide.md', 'secretsauce/config.json', 'private.pem.txt']) {
+    assert.equal(relativeFile(valid), valid);
+  }
+  for (const unsafe of ['../add.cjs', 'lib\\add.cjs', 'credentials/config.json', 'node_modules/pkg/index.js',
+    'auth.json', 'config/OAUTH.JSON', 'private.pem', 'private.key', 'private.p12', 'private.pfx', 'secret.encrypted',
+    'CON.txt', 'alias.']) {
     assert.throws(() => relativeFile(unsafe), /Unsafe/);
   }
   const file = join(dir, 'add.cjs');
@@ -83,6 +88,21 @@ test('workspace rejects traversal, credentials and hard-linked inputs', t => {
   assert.throws(() => checkedFile(dir, 'alias.cjs'), /Unsafe/);
   assert.equal(equal({ a: 'same' }, { a: 'same', b: 'extra' }), false);
   assert.equal(equal({ a: 'same' }, { b: 'same' }), false);
+});
+
+test('Git resolution uses only trusted absolute paths and fails closed when none are supported', () => {
+  const path = resolveGitExecutable();
+  assert.ok(path);
+  assert.match(path, process.platform === 'win32' ? /^[A-Z]:\\/i : /^\/(?:usr\/bin|bin)\/git$/);
+  const inheritedPath = process.env.PATH;
+  try {
+    process.env.PATH = process.platform === 'win32' ? String.raw`C:\untrusted` : '/untrusted';
+    assert.equal(resolveGitExecutable(), path);
+  } finally {
+    if (inheritedPath === undefined) delete process.env.PATH;
+    else process.env.PATH = inheritedPath;
+  }
+  assert.equal(resolveGitExecutable('freebsd'), undefined);
 });
 
 test('live adapter enforces the target and fails closed on invalid synthetic receipts', t => {
