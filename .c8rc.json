@@ -1,0 +1,9 @@
+{
+  "all": true,
+  "include": ["src/**/*.ts", "scripts/**/*.{js,cjs,mjs}"],
+  "extension": [".ts", ".js", ".cjs", ".mjs"],
+  "exclude-after-remap": true,
+  "reporter": ["text", "lcovonly"],
+  "reports-dir": "coverage",
+  "temp-directory": "coverage/.v8"
+}

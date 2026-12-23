@@ -1,5 +1,6 @@
 # Local worker state and disposable workspaces
 .smoke-test/
+.nightproof/
 .omega/
 .tirion/
 /.agents/

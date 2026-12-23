@@ -1,0 +1,47 @@
+name: Tests and SonarQube Cloud
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      OMEGA_OFFLINE: '1'
+      OMEGA_NO_UPDATE_CHECK: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22.x'
+      - name: Install locked development dependencies and Omega 1.7.0
+        shell: pwsh
+        run: |
+          npm.cmd ci --ignore-scripts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $prefix = Join-Path $env:RUNNER_TEMP 'nightproof-omega'
+          npm.cmd install --prefix $prefix --ignore-scripts --no-audit --no-fund @future-agi/omega@1.7.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $core = Join-Path $prefix 'node_modules/@future-agi/omega/hub-core.mjs'
+          if (!(Test-Path -LiteralPath $core -PathType Leaf)) { throw 'Pinned Omega bundle is missing hub-core.mjs' }
+          "NIGHTPROOF_OMEGA_CORE=$core" >> $env:GITHUB_ENV
+      - name: Typecheck
+        run: npm.cmd run typecheck
+      - name: Test and validate TypeScript LCOV
+        run: npm.cmd run coverage
+      - name: Scan trusted main revision and wait for gate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: SonarSource/sonarqube-scan-action@v9.0.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: -Dsonar.qualitygate.wait=true

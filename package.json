@@ -1,0 +1,17 @@
+{
+  "name": "nightproof",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && npm run test:compiled",
+    "test:compiled": "node --test --test-concurrency=1 test/mvp.test.mjs test/watch.test.mjs test/guards.test.mjs",
+    "coverage": "npm run build && npm exec --yes --ignore-scripts --package=c8@10.1.3 -- c8 npm run test:compiled && npm run coverage:validate",
+    "coverage:validate": "node .github/scripts/validate-lcov.mjs",
+    "nightproof": "node dist/cli.js"
+  },
+  "devDependencies": { "@types/node": "^22.0.0", "typescript": "^5.9.3" }
+}

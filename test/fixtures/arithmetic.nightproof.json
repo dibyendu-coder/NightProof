@@ -1,0 +1,16 @@
+{
+  "project": "arithmetic",
+  "files": ["add.cjs", "verify.cjs", "regression.cjs"],
+  "checks": [
+    { "id": "sum", "kind": "test", "file": "add.cjs", "args": ["verify.cjs"], "timeoutMs": 5000 },
+    { "id": "regression", "kind": "test", "args": ["regression.cjs"], "timeoutMs": 5000 }
+  ],
+  "regressions": ["regression"],
+  "repairs": [{
+    "check": "sum", "file": "add.cjs", "instruction": "Replace the subtraction operator in the existing addition function with addition. Do not alter whitespace or comments.",
+    "expectedSha256": "0ec5062faab170572a435284b5253963013467df51ba80c8508952311335954a",
+    "dependsOn": ["regression"], "risk": "low", "complexity": "small"
+  }],
+  "timeBudgetMs": 600000,
+  "sonar": { "importFile": "sonar.json", "origin": "synthetic" }
+}
