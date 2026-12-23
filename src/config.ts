@@ -31,7 +31,7 @@ export function relativeFile(value: unknown): string {
   const s = string(value);
   if (!s.split('/').every((part) => /^[\w-][\w.-]*$/.test(part) && !part.endsWith('.') &&
     !/^(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i.test(part)) ||
-    /(?:^|\/)(?:node_modules|credentials|secrets|auth\.json|oauth\.json|tokens\.json|connect\.json)(?:\/|$)|\.(?:key|pem|p12|pfx|encrypted)$/i.test(s)) throw new Error('Unsafe or private relative path');
+    /(?:(?:^|\/)(?:node_modules|credentials|secrets|auth\.json|oauth\.json|tokens\.json|connect\.json)(?:\/|$)|\.(?:key|pem|p12|pfx|encrypted)$)/i.test(s)) throw new Error('Unsafe or private relative path');
   return s;
 }
 export function hash(value: unknown): string {
